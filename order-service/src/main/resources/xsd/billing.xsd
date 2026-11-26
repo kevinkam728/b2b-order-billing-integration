@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://integration.b2b.com/billing"
+           targetNamespace="http://integration.b2b.com/billing"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+    <!-- ============================================================
+         GenerateInvoice Request
+         ============================================================ -->
+    <xs:element name="GenerateInvoiceRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="orderId" type="xs:long" minOccurs="1" maxOccurs="1"/>
+                <xs:element name="customerTaxId" type="xs:string" minOccurs="1" maxOccurs="1"/>
+                <xs:element name="customerName" type="xs:string" minOccurs="1" maxOccurs="1"/>
+                <xs:element name="totalAmount" type="xs:decimal" minOccurs="1" maxOccurs="1"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ============================================================
+         GenerateInvoice Response
+         ============================================================ -->
+    <xs:element name="GenerateInvoiceResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="invoiceNumber" type="xs:string" minOccurs="0" maxOccurs="1"/>
+                <xs:element name="status" type="tns:InvoiceStatus" minOccurs="1" maxOccurs="1"/>
+                <xs:element name="message" type="xs:string" minOccurs="1" maxOccurs="1"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ============================================================
+         Invoice Status Enumeration
+         ============================================================ -->
+    <xs:simpleType name="InvoiceStatus">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="APPROVED"/>
+            <xs:enumeration value="REJECTED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+</xs:schema>
