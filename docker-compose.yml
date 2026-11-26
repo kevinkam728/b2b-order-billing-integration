@@ -1,0 +1,62 @@
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: orders_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d orders_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - b2b-network
+
+  erp-billing-adapter:
+    build:
+      context: ./erp-billing-adapter
+      dockerfile: Dockerfile
+    container_name: erp-billing-adapter
+    ports:
+      - "8081:8081"
+    environment:
+      SERVER_PORT: 8081
+    networks:
+      - b2b-network
+    depends_on:
+      - postgres-db
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/orders_db
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: admin
+      BILLING_SOAP_URL: http://erp-billing-adapter:8081/ws
+      SERVER_PORT: 8080
+    networks:
+      - b2b-network
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      erp-billing-adapter:
+        condition: service_started
+
+volumes:
+  postgres_data:
+
+networks:
+  b2b-network:
+    driver: bridge
