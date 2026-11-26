@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: erp-billing-adapter
+
+# SOAP Web Services configuration
+# The WSDL will be available at: http://localhost:8081/ws/billing.wsdl
+
+logging:
+  level:
+    com.b2b.integration.erpbillingadapter: DEBUG
+    org.springframework.ws: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
