@@ -110,6 +110,24 @@ docker-compose down -v   # -v elimina el volumen de Postgres
                 └── xsd/billing.xsd
 ```
 
+## 📚 Documentación Interactiva
+
+### Swagger UI (OpenAPI 3)
+- **URL**: http://localhost:8080/swagger-ui.html
+- **OpenAPI JSON**: http://localhost:8080/v3/api-docs
+- Incluye documentación completa de endpoints REST con ejemplos de request/response
+
+### Colección Postman
+- **Archivo**: `docs/b2b-integration.postman_collection.json`
+- Importar en Postman: `File > Import > Select Files`
+- Incluye:
+  - `POST Crear y Facturar Pedido` (REST)
+  - `GET Listar Pedidos` (REST)
+  - `GET Obtener Pedido por ID` (REST)
+  - `POST Generar Factura SOAP (Directo al ERP)` (SOAP)
+  - `POST Generar Factura SOAP - Caso REJECTED` (SOAP)
+  - `GET WSDL del ERP` (WSDL)
+
 ## 🧪 Probar la API REST (order-service)
 
 ### 1. Crear un pedido (POST /api/orders)
@@ -277,6 +295,7 @@ curl -X POST http://localhost:8081/ws \
 - **JAXB 3.x** (Jakarta EE namespace) para binding XML
 - **Lombok** para boilerplate
 - **Spring Web Services** (SOAP server + client)
+- **springdoc-openapi 2.6.0** (Swagger UI / OpenAPI 3)
 
 ## 📝 Notas de implementación
 

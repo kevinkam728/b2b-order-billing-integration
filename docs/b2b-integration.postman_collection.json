@@ -1,0 +1,225 @@
+{
+  "info": {
+    "_postman_id": "b2b-order-billing-integration",
+    "name": "B2B Order & ERP Billing Integration",
+    "description": "Colección Postman para probar la integración B2B REST (order-service) + SOAP (erp-billing-adapter)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "b2b-integration-team"
+  },
+  "item": [
+    {
+      "name": "POST Crear y Facturar Pedido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"Empresa Demo S.A.\",\n  \"customerTaxId\": \"B12345678\",\n  \"items\": [\n    {\n      \"productCode\": \"PROD-001\",\n      \"quantity\": 2,\n      \"unitPrice\": 150.00\n    },\n    {\n      \"productCode\": \"PROD-002\",\n      \"quantity\": 1,\n      \"unitPrice\": 300.00\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/orders",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "orders"
+          ]
+        },
+        "description": "Crea un pedido, lo persiste en PostgreSQL e invoca al servicio SOAP del ERP para facturarlo.\n\n**Respuesta esperada (201):**\n- status: INVOICED (si totalAmount > 0 y customerTaxId válido)\n- invoiceNumber: FAC-A-<timestamp><random>\n- items con lineTotal calculado\n\n**Casos de error:**\n- totalAmount <= 0 → status: FAILED\n- customerTaxId vacío → status: FAILED"
+      },
+      "response": []
+    },
+    {
+      "name": "GET Listar Pedidos",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/orders",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "orders"
+          ]
+        },
+        "description": "Obtiene la lista completa de pedidos almacenados en PostgreSQL con sus items y estado de facturación."
+      },
+      "response": []
+    },
+    {
+      "name": "GET Obtener Pedido por ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/orders/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "orders",
+            "1"
+          ]
+        },
+        "description": "Recupera el detalle completo de un pedido específico incluyendo sus items y estado de facturación.\n\n**Respuesta 404** si el ID no existe."
+      },
+      "response": []
+    },
+    {
+      "name": "POST Generar Factura SOAP (Directo al ERP)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "SOAPAction",
+            "value": "\"\""
+          },
+          {
+            "key": "Accept",
+            "value": "text/xml"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:bil=\"http://integration.b2b.com/billing\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <bil:GenerateInvoiceRequest>\n         <bil:orderId>1001</bil:orderId>\n         <bil:customerTaxId>B12345678</bil:customerTaxId>\n         <bil:customerName>Empresa Demo S.A.</bil:customerName>\n         <bil:totalAmount>600.00</bil:totalAmount>\n      </bil:GenerateInvoiceRequest>\n   </soapenv:Body>\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        },
+        "description": "Invoca directamente el endpoint SOAP del erp-billing-adapter (simulador ERP).\n\n**Respuesta esperada (APPROVED):**\n```xml\n<ns2:GenerateInvoiceResponse>\n   <ns2:invoiceNumber>FAC-A-1700000000123</ns2:invoiceNumber>\n   <ns2:status>APPROVED</ns2:status>\n   <ns2:message>Factura generada correctamente</ns2:message>\n</ns2:GenerateInvoiceResponse>\n```\n\n**Casos de error (REJECTED):**\n- totalAmount <= 0: \"Importe total debe ser mayor a cero\"\n- customerTaxId vacío: \"Identificación fiscal del cliente es obligatoria\"\n- customerName vacío: \"Nombre del cliente es obligatorio\""
+      },
+      "response": []
+    },
+    {
+      "name": "POST Generar Factura SOAP - Caso REJECTED (importe negativo)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "SOAPAction",
+            "value": "\"\""
+          },
+          {
+            "key": "Accept",
+            "value": "text/xml"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:bil=\"http://integration.b2b.com/billing\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <bil:GenerateInvoiceRequest>\n         <bil:orderId>1002</bil:orderId>\n         <bil:customerTaxId>B12345678</bil:customerTaxId>\n         <bil:customerName>Test Rechazado</bil:customerName>\n         <bil:totalAmount>-100.00</bil:totalAmount>\n      </bil:GenerateInvoiceRequest>\n   </soapenv:Body>\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        },
+        "description": "Prueba de validación: totalAmount negativo debe devolver REJECTED."
+      },
+      "response": []
+    },
+    {
+      "name": "GET WSDL del ERP (erp-billing-adapter)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8081/ws/billing.wsdl",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws",
+            "billing.wsdl"
+          ]
+        },
+        "description": "Obtiene el WSDL generado dinámicamente desde el XSD (billing.xsd).\n\nDisponible gracias al bean `@Bean(name = \"billing\") DefaultWsdl11Definition` en WebServiceConfig."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrlOrderService",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "baseUrlErpAdapter",
+      "value": "http://localhost:8081",
+      "type": "string"
+    }
+  ]
+}
